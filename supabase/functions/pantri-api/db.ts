@@ -26,6 +26,8 @@ export function asUser<T>(uid: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
   }) as Promise<T>;
 }
 
+// Pass as ${jsonb(v)}::text::jsonb (or $n::text::jsonb). A bare ::jsonb makes postgres.js JSON-encode the
+// string a second time, storing a JSON string instead of the array/object.
 export const jsonb = (v: unknown) => JSON.stringify(v ?? null);
 
 /** Errors whose message is safe to show to the user. */

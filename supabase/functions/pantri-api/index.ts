@@ -61,7 +61,7 @@ async function updateProfile(uid: string, body: any) {
       setup_step: Number.isInteger(p.setup_step) ? Math.max(0, Math.min(4, p.setup_step)) : cur.setup_step,
     };
     const [row] = await tx`
-      update pantri.profiles set display_name = ${next.display_name}, diet = ${jsonb(next.diet)}::jsonb,
+      update pantri.profiles set display_name = ${next.display_name}, diet = ${jsonb(next.diet)}::text::jsonb,
         always_have = ${next.always_have}::text[], preferred_sites = ${next.preferred_sites}::text[],
         blocked_sites = ${next.blocked_sites}::text[], setup_step = ${next.setup_step}
       returning *`;

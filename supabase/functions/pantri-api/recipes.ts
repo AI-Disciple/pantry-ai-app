@@ -124,7 +124,7 @@ async function cooked(tx: Tx, r: any, today: string) {
     }
   }
   await tx`insert into pantri.cook_log (recipe_id, title, cuisine, ingredients)
-           values (${r.id}, ${r.title}, ${r.cuisine}, ${jsonb(ings.map((g) => g.item_key ?? g.text))}::jsonb)`;
+           values (${r.id}, ${r.title}, ${r.cuisine}, ${jsonb(ings.map((g) => g.item_key ?? g.text))}::text::jsonb)`;
   await tx`update pantri.recipes set cooked_count = cooked_count + 1, last_cooked_at = now(), touched_at = now()
            where id = ${r.id}`;
 
@@ -143,7 +143,7 @@ async function cooked(tx: Tx, r: any, today: string) {
     flavours: bump(tp.flavours, (r.tags ?? []).map((t: string) => String(t).toLowerCase())),
     recent: [r.title, ...(tp.recent ?? []).filter((t: string) => t !== r.title)].slice(0, 12),
   };
-  await tx`update pantri.profiles set taste_profile = ${jsonb(next)}::jsonb`;
+  await tx`update pantri.profiles set taste_profile = ${jsonb(next)}::text::jsonb`;
   return { cooked: true, changes, today };
 }
 
@@ -367,7 +367,7 @@ ${p.steps.slice(0, 16).map((s, j) => `${j + 1}. ${s.slice(0, 300)}`).join("\n")}
       const [row] = await tx.unsafe(
         `insert into pantri.recipes (section, title, source_url, source_site, image_url, servings, total_time, summary,
            ingredients, steps, edits, missing, uses_expiring, score, cuisine, tags)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10::jsonb,$11::jsonb,$12::jsonb,$13::jsonb,$14,$15,$16::jsonb)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9::text::jsonb,$10::text::jsonb,$11::text::jsonb,$12::text::jsonb,$13::text::jsonb,$14,$15,$16::text::jsonb)
          returning ${RECIPE_COLS}`,
         [p.section, src.title, src.url, src.site, src.image, clean(p.servings, 40) || src.servings, src.total_time,
           clean(p.summary, 300) || null, jsonb(ings), jsonb(list(p.steps, 30, 800)), jsonb(list(p.edits, 8)),
