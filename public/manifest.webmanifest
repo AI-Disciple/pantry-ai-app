@@ -1,0 +1,9 @@
+{
+  "name": "Pantri",
+  "short_name": "Pantri",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#EEF4F3",
+  "theme_color": "#2F7D63",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
