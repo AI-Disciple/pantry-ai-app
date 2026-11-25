@@ -6,7 +6,7 @@
 - Show a picture of the item in place of the large days-to-expiry badge in item rows (Home "Use soon", Kitchen, review screen). Use pixel-art pictures so the look matches the pixel fridge.
 - Items with no picture of their own get a generic pixel icon. That could be one icon per category, with a plain fallback for everything else.
 - Move days-to-expiry to the right-hand side of the row, smaller, and keep its colour coding (past, today, soon, keeps).
-- Open question: where the pictures come from. Options are a hand-made pixel set for common items, keyed to `expiry_lookup` entries or `product_key`, or images generated once and cached.
+- Decided: the pictures are a fixed pixel-art set, made once in the same way as the fridge icon (hand-placed pixels on a small grid, the same palette). It should cover the most common foods, with one "other" icon for anything without its own picture. Later iterations add more pictures to the set. Match pictures to items through `expiry_lookup` entries or `product_key`.
 
 ### Kitchen organised by category
 - Group the Kitchen by category (Dairy, Vegetables, Tins…), and let each group open and close so the list is quick to scan.
