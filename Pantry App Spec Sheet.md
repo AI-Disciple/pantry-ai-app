@@ -1,4 +1,4 @@
-# Pantry App: Spec Sheet
+# Pantri: Spec Sheet
 
 A hobby project web app that turns grocery receipts into a digital kitchen inventory and suggests real recipes from what you already have, with a focus on using up food before it goes bad and shopping with intention.
 
