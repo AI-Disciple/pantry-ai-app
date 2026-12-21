@@ -1,54 +1,52 @@
 # Pantri
 
-Turns grocery receipts and shelf photos into a kitchen inventory, tracks what expires, and finds real recipes on the web that use what you have. Spec: [Pantry App Spec Sheet.md](Pantry%20App%20Spec%20Sheet.md). Shelf lives: [Expiry Lookup.md](Expiry%20Lookup.md).
+Pantri keeps track of what's in your kitchen and finds recipes that use it up. Take a photo of a grocery receipt or a shelf, or type a list. Pantri works out the items, guesses when each one goes off, and searches the web for real recipes that use what you have, with whatever expires soonest first.
 
-## How it fits together
+Live at https://my-pantri.netlify.app. There's no sign-up: opening the link starts a private kitchen for you. Add an email and password under Profile if you want to use it on another device.
 
-| Part | Where | Notes |
+## How it's built
+
+| Part | What | Where |
 |---|---|---|
-| Frontend | Vite + React + TypeScript, repo root | Mobile first. Static build for Netlify (`netlify.toml`). **Not deployed yet.** |
-| Backend | Supabase edge function `pantri-api` (`supabase/functions/pantri-api/`) | Deployed to the shared project. The browser calls only this function, never the database. |
-| Database | Schema `pantri` in the shared Supabase project "Personal Apps & Projects" (`jwcqnmasneftqhwwahlq`) | Migrations in `supabase/migrations/`. |
-| AI | Anthropic, `claude-opus-5-5` for photos and recipe reasoning | Uses the project's existing `ANTHROPIC_API_KEY` edge-function secret. |
-| Recipe search | Bright Data (SERP zone for search, Web Unlocker for pages) | Needs `BRIGHTDATA_API_TOKEN` as an edge-function secret. |
+| Frontend | React, TypeScript, Vite. Mobile first. | repo root, hosted on Netlify |
+| API | One Supabase edge function. The browser talks only to this, never to the database. | `supabase/functions/pantri-api/` |
+| Database | Postgres schema `pantri` | `supabase/migrations/` |
+| AI | Claude Haiku reads photos and lists and plans recipe searches. Claude Sonnet scores and adapts the recipes it finds. | `ai.ts` |
+| Recipe search | Bright Data (search results and recipe pages) | `brightdata.ts` |
 
-Why an edge function and not Netlify functions: the Anthropic key already lives in Supabase's edge-function secrets, which Netlify functions cannot read. Netlify only hosts the static frontend.
+The database lives in a Supabase project shared with other apps, so Pantri keeps to itself:
 
-### Isolation from the other apps in the shared project
+- Its tables are in their own schema, which isn't exposed through the Supabase Data API.
+- The edge function switches to a role that can only see that schema, and sets the current user on every transaction. Row-level security then returns only that user's rows.
+- Nobody else (`anon`, `authenticated`, `service_role`) has any grants on it.
+- Every AI and Bright Data call first takes from a daily allowance in `pantri.limits`, per user and for the whole app, and is logged in `pantri.external_calls`.
 
-Same procedure as Roost (`jobs` schema):
+## How it decides things
 
-- All tables live in schema `pantri`, which is **not** exposed through the Data API.
-- Role `pantri_app` (no login, no BYPASSRLS) has grants on `pantri` only. The edge function connects with the built-in `SUPABASE_DB_URL` and switches to `pantri_app` in every transaction, setting `pantri.user_id` to the signed-in user. Row-level security shows only that user's rows.
-- `anon`, `authenticated`, `service_role` and `public` have no grants on the schema.
-- Signups are tagged with user metadata `app: pantri`, and `public.handle_new_user` skips them (like `job-tracker`), so they get no Dream Journal profile row. The revert statement is in `supabase/migrations/20261125000002_signup_trigger_skip_pantri.sql`.
-- Checked 2026-11-25: acting as `pantri_app`, all 62 tables outside `pantri` were denied (42501). Security advisors show no findings for `pantri`. The findings that remain belong to the other apps.
-- The schema was first created as `pantry` and renamed to `pantri` minutes later (see `supabase/notes/`).
+**Expiry dates.** Pantri looks the item up in a table of 125 everyday groceries first ([docs/expiry-lookup.md](docs/expiry-lookup.md)). A date printed on the package wins. Anything that keeps longer than about four weeks gets no date at all. Items not in the table get an estimate from the model.
 
-### Tables
+**Recipes.** A refresh first clears out old suggestions, then plans a few searches around what's expiring, reads the schema.org recipe data on each page, and scores each recipe against your kitchen and diet. It adds at most two recipes you can cook now and one idea that needs a little shopping. The thresholds are at the top of `recipes.ts`.
 
-`profiles` (diet, always-have list, preferred/blocked sites, taste profile, setup step) · `items` (every purchase is its own row; `product_key` groups them for display) · `recipes` (the feed, saved flag, soft dismiss) · `cook_log` · `expiry_lookup` (125 rows from `expiry_lookup.csv`) · `limits`, `usage_counters`, `external_calls` (daily caps and a log of every Anthropic and Bright Data call).
+**I cooked this.** Takes the ingredients out of your kitchen, oldest first, and is the only thing your taste profile learns from.
 
-Daily limits (per user / whole app): photo reads 30 / 150, other AI calls 150 / 600, recipe refreshes 12 / 40, Bright Data requests 80 / 400. Change them in `pantri.limits`.
-
-## Rules worth knowing
-
-- **Expiry:** table match first. Items flagged "ask" use the low end of the range, others the middle. Items that keep longer than 4 weeks get no expiry. A date printed on a package (shelf photos) wins. Unknown items use the model's estimate. Shelf-life-sensitive items get a one-tap freshness question on the review screen.
-- **Recipe refresh:** prune first (unsaved recipes untouched for 7 days, or with too many ingredients missing: 1/2 for small recipes rising to 2/3 for 12+ ingredients), then plan → search → read schema.org recipe data → score and lightly edit → add at most 2 "Cook now" + 1 "Idea". Thresholds are in `supabase/functions/pantri-api/recipes.ts` (`pruneThreshold`, `UNTOUCHED_DAYS`).
-- **I cooked this** deducts ingredients (oldest first; counts go down, fill levels step down) and is the only thing the taste profile learns from.
-
-## Run locally
+## Running it locally
 
 ```powershell
 npm install
-copy .env.example .env.local   # then fill in the two public values
+copy .env.example .env.local   # add the Supabase URL and publishable key
 npm run dev                     # http://localhost:5175
 ```
 
-The function itself runs on Supabase. To redeploy after editing it, use the Supabase CLI (`supabase functions deploy pantri-api --project-ref jwcqnmasneftqhwwahlq`) or the Supabase MCP.
+`npm run dev` also serves `/demo.html`, which runs the UI on built-in sample data with no backend.
 
-## Before going live (not done)
+The edge function runs on Supabase. Deploy it with:
 
-1. Edge-function secret `BRIGHTDATA_API_TOKEN` (Supabase → Edge Functions → Secrets). Optional: `BRIGHTDATA_SERP_ZONE`, `BRIGHTDATA_UNLOCKER_ZONE` (otherwise the active zones are looked up), `PANTRI_ALLOWED_ORIGINS` (the Netlify URL, to lock CORS), `PANTRI_VISION_MODEL` / `PANTRI_REASONING_MODEL` to change models.
-2. Supabase → Authentication → URL Configuration: add the Netlify URL (and `http://localhost:5175` for local sign-ups) to the redirect URLs.
-3. Netlify: create the site, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`, deploy.
+```powershell
+supabase functions deploy pantri-api
+```
+
+It needs the secrets `ANTHROPIC_API_KEY` and `BRIGHTDATA_API_TOKEN`. Optional: `PANTRI_ALLOWED_ORIGINS` to lock CORS to your site, and `PANTRI_VISION_MODEL`, `PANTRI_REASONING_MODEL` and `PANTRI_JUDGING_MODEL` to swap models.
+
+## What's next
+
+See [docs/roadmap.md](docs/roadmap.md).

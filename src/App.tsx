@@ -21,14 +21,29 @@ const TABS = [
   { path: "me", label: "Profile", icon: "me" },
 ];
 
+// Opening Pantri with no session signs you in as an anonymous user straight away, so there is no sign-up step.
+// `app: pantri` keeps the user out of the other apps that share the Supabase project. The flag stops
+// React's double-run of effects in development from making two users.
+let anonStarted = false;
+async function startAnonymous() {
+  anonStarted = true;
+  const { error } = await supabase.auth.signInAnonymously({ options: { data: { app: "pantri" } } });
+  return error ? "Couldn't open Pantri without an account right now. Sign in, or try again in a minute." : null;
+}
+
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [showSignIn, setShowSignIn] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
   const route = useRoute();
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    supabase.auth.getSession().then(async ({ data }) => {
+      setSession(data.session);
+      if (!data.session && !anonStarted) setStartError(await startAnonymous());
+    });
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => data.subscription.unsubscribe();
   }, []);
@@ -56,7 +71,16 @@ export default function App() {
     );
   }
   if (session === undefined) return null;
-  if (!session) return <Auth />;
+  if (!session || showSignIn) {
+    return (
+      <Auth
+        error={startError}
+        onStart={session ? undefined : async () => setStartError(await startAnonymous())}
+        onBack={session ? () => setShowSignIn(false) : undefined}
+        onSignedIn={() => setShowSignIn(false)}
+      />
+    );
+  }
   if (!me) {
     return (
       <div className="center-page">
@@ -83,7 +107,7 @@ export default function App() {
   else if (page === "kitchen") screen = <Kitchen />;
   else if (page === "recipes" && sub) screen = <RecipeDetail id={sub} />;
   else if (page === "recipes") screen = <Recipes me={me} />;
-  else if (page === "me") screen = <Profile me={me} onMe={setMe} />;
+  else if (page === "me") screen = <Profile me={me} onMe={setMe} user={session.user} onUseExisting={() => setShowSignIn(true)} />;
   else screen = <Home me={me} />;
 
   return (

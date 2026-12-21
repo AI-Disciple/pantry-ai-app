@@ -85,8 +85,8 @@ export type Recipe = {
 
 export type Me = {
   profile: Profile;
-  email: string;
-  config: { ai: boolean; recipes: boolean; models: { vision: string; reasoning: string } };
+  email: string | null;
+  config: { ai: boolean; recipes: boolean; models: { vision: string; reasoning: string; judging?: string } };
 };
 
 export type Dashboard = {

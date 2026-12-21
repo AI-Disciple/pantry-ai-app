@@ -3,9 +3,57 @@ import { Status, TagInput } from "../components/ui";
 import { api } from "../lib/api";
 import { supabase } from "../lib/supabase";
 import type { Me } from "../lib/types";
+import type { User } from "@supabase/supabase-js";
 import { RESTRICTIONS } from "./Setup";
 
-export default function Profile({ me, onMe }: { me: Me; onMe: (m: Me) => void }) {
+// Anonymous users can turn this device's kitchen into a normal account: email first, then a password.
+// Email confirmation is off in this project, so the email takes effect straight away.
+function SaveAccount({ onUseExisting }: { onUseExisting: () => void }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setMsg(null);
+    const addr = email.trim();
+    const { data, error } = await supabase.auth.updateUser({ email: addr });
+    if (error) {
+      setMsg({ kind: "error", text: /already/i.test(error.message) ? "That email already has a Pantri account. Use “I already have an account” to sign in to it." : error.message });
+    } else if (data.user?.email !== addr) {
+      setMsg({ kind: "ok", text: "Check your inbox and confirm your email, then come back here to set a password." });
+    } else {
+      const { error: pwError } = await supabase.auth.updateUser({ password });
+      setMsg(pwError ? { kind: "error", text: pwError.message } : { kind: "ok", text: "Saved. Sign in with this email on any device." });
+    }
+    setBusy(false);
+  }
+
+  function useExisting() {
+    if (confirm("Sign in to your saved account? The kitchen on this device stays here and won't move over.")) onUseExisting();
+  }
+
+  return (
+    <form className="stack" onSubmit={save}>
+      <p className="muted small">Right now Pantri knows you only on this device. Add an email and password to open your kitchen anywhere.</p>
+      <label className="field">
+        Email
+        <input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+      </label>
+      <label className="field">
+        Password
+        <input className="input" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
+      </label>
+      {msg && <Status kind={msg.kind}>{msg.text}</Status>}
+      <button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : "Save my account"}</button>
+      <button type="button" className="btn" onClick={useExisting}>I already have an account</button>
+    </form>
+  );
+}
+
+export default function Profile({ me, onMe, user, onUseExisting }: { me: Me; onMe: (m: Me) => void; user: User; onUseExisting: () => void }) {
   const p = me.profile;
   const [name, setName] = useState(p.display_name ?? "");
   const [restrictions, setRestrictions] = useState<string[]>(p.diet.restrictions ?? []);
@@ -52,12 +100,16 @@ export default function Profile({ me, onMe }: { me: Me; onMe: (m: Me) => void })
 
       <section className="panel stack">
         <h2>Account</h2>
-        <p className="muted small">Signed in as {me.email}</p>
         <label className="field">
           Name
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
         </label>
-        <button className="btn" onClick={() => supabase.auth.signOut()}>Sign out</button>
+        {user.is_anonymous ? <SaveAccount onUseExisting={onUseExisting} /> : (
+          <>
+            <p className="muted small">Saved as {user.email}. Sign in with it on any device.</p>
+            <button className="btn" onClick={() => supabase.auth.signOut()}>Sign out</button>
+          </>
+        )}
       </section>
 
       <section className="panel stack">
@@ -114,7 +166,7 @@ export default function Profile({ me, onMe }: { me: Me; onMe: (m: Me) => void })
         ) : <p className="muted small">Nothing yet. Tap "I cooked this" on a recipe and Pantri starts learning what you like.</p>}
       </section>
 
-      <p className="faint">Photos are read by {me.config.models.vision}; recipes are planned and scored by {me.config.models.reasoning}.</p>
+      <p className="faint">Photos are read by {me.config.models.vision}; recipes are planned by {me.config.models.reasoning} and scored by {me.config.models.judging ?? me.config.models.reasoning}.</p>
     </div>
   );
 }

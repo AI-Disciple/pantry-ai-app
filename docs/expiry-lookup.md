@@ -1,6 +1,6 @@
 # Expiry Lookup
 
-A ready-made table of typical shelf lives for everyday groceries. The app checks a purchased item against this table first. If the item is missing, the LLM estimates a shelf life instead. The same data ships as a CSV file (`expiry_lookup.csv`) for the build agent.
+A ready-made table of typical shelf lives for everyday groceries. The app checks a purchased item against this table first. If the item is missing, the LLM estimates a shelf life instead. The same data is in `expiry_lookup.csv`, which `scripts/csv-to-seed.mjs` turns into the seed for `pantri.expiry_lookup`.
 
 ## How to use it
 

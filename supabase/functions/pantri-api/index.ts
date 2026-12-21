@@ -4,7 +4,7 @@
 //
 // Secrets used: SUPABASE_DB_URL, SUPABASE_URL, SUPABASE_ANON_KEY (built in), ANTHROPIC_API_KEY,
 // BRIGHTDATA_API_TOKEN, optional PANTRI_ALLOWED_ORIGINS (comma separated), PANTRI_VISION_MODEL,
-// PANTRI_REASONING_MODEL, BRIGHTDATA_SERP_ZONE, BRIGHTDATA_UNLOCKER_ZONE.
+// PANTRI_REASONING_MODEL, PANTRI_JUDGING_MODEL, BRIGHTDATA_SERP_ZONE, BRIGHTDATA_UNLOCKER_ZONE.
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 import { aiConfigured, MODELS } from "./ai.ts";
 import { brightdataConfigured } from "./brightdata.ts";

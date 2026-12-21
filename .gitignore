@@ -8,3 +8,9 @@ dist/
 *.local
 !.env.example
 tsconfig.tsbuildinfo
+
+# Local tooling
+.claude/
+supabase/.temp/
+supabase/notes/
+Pantry App Spec Sheet.md

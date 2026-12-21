@@ -1,12 +1,15 @@
 // Anthropic calls for Pantri. Every call reserves a unit against pantri.limits first and is logged.
 // Uses the project secret ANTHROPIC_API_KEY (shared Supabase edge-function secret).
-// Models can be overridden with the secrets PANTRI_VISION_MODEL and PANTRI_REASONING_MODEL.
+// Haiku for reading photos and lists and planning searches; Sonnet only for scoring recipes, which weighs
+// the kitchen, the diet and the recipe together. Override with the secrets PANTRI_VISION_MODEL,
+// PANTRI_REASONING_MODEL and PANTRI_JUDGING_MODEL.
 import Anthropic from "npm:@anthropic-ai/sdk@1.13.0";
 import { consume, logCall, PublicError } from "./db.ts";
 
 export const MODELS = {
-  vision: Deno.env.get("PANTRI_VISION_MODEL") || "claude-opus-5-5",
-  reasoning: Deno.env.get("PANTRI_REASONING_MODEL") || "claude-opus-5-5",
+  vision: Deno.env.get("PANTRI_VISION_MODEL") || "claude-haiku-5-5",
+  reasoning: Deno.env.get("PANTRI_REASONING_MODEL") || "claude-haiku-5-5",
+  judging: Deno.env.get("PANTRI_JUDGING_MODEL") || "claude-sonnet-5-5",
 };
 
 let client: Anthropic | null = null;

@@ -304,7 +304,7 @@ Already in the feed: ${ctx.known.slice(0, 25).map((r: any) => r.title).join("; "
 
   // 5. score, filter and lightly edit
   const scored = await askJSON<{ picks: any[] }>({
-    uid, op: "recipe_score", limit: "llm_calls", model: MODELS.reasoning, effort: "medium", schema: scoreSchema,
+    uid, op: "recipe_score", limit: "llm_calls", model: MODELS.judging, effort: "medium", schema: scoreSchema,
     system: `You score real recipes found on the web for Pantri, a kitchen inventory app, and make light edits.
 
 Score each candidate on: how many of its ingredients are already in the kitchen, how much soon-expiring food it uses, and how few extras must be bought. Respect dietary restrictions strictly: drop any recipe that breaks one. Drop weak candidates.
