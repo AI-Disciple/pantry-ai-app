@@ -2,7 +2,7 @@
 
 Pantri keeps track of what's in your kitchen and finds recipes that use it up. Take a photo of a grocery receipt or a shelf, or type a list. Pantri works out the items, guesses when each one goes off, and searches the web for real recipes that use what you have, with whatever expires soonest first.
 
-Live at https://my-pantri.netlify.app. There's no sign-up: opening the link starts a private kitchen for you. Add an email and password under Profile if you want to use it on another device.
+Live at https://my-pantri.netlify.app. You can create an account with an email, or use it without one. If you started without an account, you can add an email and password later under Profile to use your kitchen on another device.
 
 ## How it's built
 
